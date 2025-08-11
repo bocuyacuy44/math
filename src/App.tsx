@@ -63,47 +63,47 @@ function App() {
     }
   }, [darkMode]);
 
-  const handleGameEnd = (results: { problems: Problem[]; totalTime: number }) => {
-    const oldStats = { ...stats };
-    const correctAnswers = results.problems.filter(p => p.correct).length;
-    const averageTime = results.totalTime / results.problems.length;
+  const handleGameEnd = async (results: { problems: Problem[]; totalTime: number }) => {
+  const oldStats = { ...stats };
+  const correctAnswers = results.problems.filter(p => p.correct).length;
+  const averageTime = results.totalTime / results.problems.length;
 
-    let newStats: UserStats = {
-      ...stats,
-      totalProblems: stats.totalProblems + results.problems.length,
-      correctAnswers: stats.correctAnswers + correctAnswers,
-      averageTime: stats.totalProblems > 0 
-        ? (stats.averageTime * stats.totalProblems + results.totalTime) / (stats.totalProblems + results.problems.length)
-        : averageTime
-    };
+  let newStats: UserStats = {
+    ...stats,
+    totalProblems: stats.totalProblems + results.problems.length,
+    correctAnswers: stats.correctAnswers + correctAnswers,
+    averageTime: stats.totalProblems > 0 
+      ? (stats.averageTime * stats.totalProblems + results.totalTime) / (stats.totalProblems + results.problems.length)
+      : averageTime
+  };
 
-    if (user) {
-      newStats = await updateSupabaseDailyProgress(user.id, newStats, results.problems.length, correctAnswers, averageTime);
-    } else {
-      newStats = updateDailyProgress(newStats, results.problems.length, correctAnswers, averageTime);
-    }
-    
-    const earnedBadges = checkNewBadges(oldStats, newStats);
-    newStats.badges = [...newStats.badges, ...earnedBadges.map(b => b.id)];
+  if (user) {
+    newStats = await updateSupabaseDailyProgress(user.id, newStats, results.problems.length, correctAnswers, averageTime);
+  } else {
+    newStats = updateDailyProgress(newStats, results.problems.length, correctAnswers, averageTime);
+  }
 
-    setStats(newStats);
-    
-    if (user) {
-      try {
-        await saveSupabaseStats(user.id, newStats);
-      } catch (error) {
-        console.error('Error saving stats to Supabase:', error);
-        // Fallback to local storage
-        saveStats(newStats);
-      }
-    } else {
+  const earnedBadges = checkNewBadges(oldStats, newStats);
+  newStats.badges = [...newStats.badges, ...earnedBadges.map(b => b.id)];
+
+  setStats(newStats);
+
+  if (user) {
+    try {
+      await saveSupabaseStats(user.id, newStats);
+    } catch (error) {
+      console.error('Error saving stats to Supabase:', error);
       saveStats(newStats);
     }
-    
-    setGameResults(results);
-    setNewBadges(earnedBadges);
-    setScreen('results');
-  };
+  } else {
+    saveStats(newStats);
+  }
+
+  setGameResults(results);
+  setNewBadges(earnedBadges);
+  setScreen('results');
+};
+
 
   const handleBackToMenu = () => {
     setScreen('menu');
